@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Impacto de Asteroides - Impactor-2025</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">
+                <i class="fas fa-meteor"></i>
+                Simulador de Impacto de Asteroides
+            </h1>
+            <nav class="nav">
+                <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+                <button class="nav-btn" data-section="simulator">Simulador</button>
+                <button class="nav-btn" data-section="data">Dados NASA</button>
+                <button class="nav-btn" data-section="mitigation">Mitigação</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active">
+            <div class="container">
+                <div class="hero">
+                    <h2>Impactor-2025: Simulação de Cenário de Impacto</h2>
+                    <p>Uma ferramenta interativa para modelar cenários de impacto de asteroides, prever consequências e avaliar estratégias de mitigação usando dados reais da NASA e USGS.</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>Asteroides Próximos</h3>
+                            <p class="stat-number" id="neo-count">Carregando...</p>
+                            <p class="stat-desc">Próximos 7 dias</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>Potencialmente Perigosos</h3>
+                            <p class="stat-number" id="pha-count">Carregando...</p>
+                            <p class="stat-desc">Classificação NASA</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-ruler"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>Maior Asteroide</h3>
+                            <p class="stat-number" id="largest-size">Carregando...</p>
+                            <p class="stat-desc">Diâmetro estimado</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-tachometer-alt"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>Velocidade Máxima</h3>
+                            <p class="stat-number" id="max-velocity">Carregando...</p>
+                            <p class="stat-desc">km/h</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Distribuição de Tamanhos</h3>
+                        <canvas id="sizeChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Aproximações por Data</h3>
+                        <canvas id="dateChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Simulator Section -->
+        <section id="simulator" class="section">
+            <div class="container">
+                <h2>Simulador de Impacto - Impactor-2025</h2>
+                
+                <div class="simulator-grid">
+                    <div class="controls-panel">
+                        <h3>Parâmetros do Asteroide</h3>
+                        
+                        <div class="control-group">
+                            <label for="diameter">Diâmetro (metros)</label>
+                            <input type="range" id="diameter" min="50" max="1000" value="340" step="10">
+                            <span class="value-display" id="diameter-value">340m</span>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="velocity">Velocidade (km/s)</label>
+                            <input type="range" id="velocity" min="11" max="72" value="20" step="1">
+                            <span class="value-display" id="velocity-value">20 km/s</span>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="angle">Ângulo de Impacto (graus)</label>
+                            <input type="range" id="angle" min="15" max="90" value="45" step="5">
+                            <span class="value-display" id="angle-value">45°</span>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="density">Densidade (g/cm³)</label>
+                            <input type="range" id="density" min="1.5" max="8.0" value="2.6" step="0.1">
+                            <span class="value-display" id="density-value">2.6 g/cm³</span>
+                        </div>
+
+                        <button class="simulate-btn" id="simulate">
+                            <i class="fas fa-play"></i>
+                            Simular Impacto
+                        </button>
+                    </div>
+
+                    <div class="map-panel">
+                        <h3>Local de Impacto</h3>
+                        <div id="impact-map"></div>
+                        <p class="map-instruction">Clique no mapa para selecionar o local de impacto</p>
+                    </div>
+                </div>
+
+                <div class="results-panel" id="results-panel" style="display: none;">
+                    <h3>Resultados da Simulação</h3>
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <h4>Energia de Impacto</h4>
+                            <p class="result-value" id="impact-energy">-</p>
+                            <p class="result-unit">Megatons TNT</p>
+                        </div>
+                        <div class="result-card">
+                            <h4>Diâmetro da Cratera</h4>
+                            <p class="result-value" id="crater-diameter">-</p>
+                            <p class="result-unit">km</p>
+                        </div>
+                        <div class="result-card">
+                            <h4>Raio de Destruição</h4>
+                            <p class="result-value" id="destruction-radius">-</p>
+                            <p class="result-unit">km</p>
+                        </div>
+                        <div class="result-card">
+                            <h4>População Afetada</h4>
+                            <p class="result-value" id="affected-population">-</p>
+                            <p class="result-unit">pessoas</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NASA Data Section -->
+        <section id="data" class="section">
+            <div class="container">
+                <h2>Dados da NASA - Asteroides Próximos à Terra</h2>
+                
+                <div class="data-controls">
+                    <button class="refresh-btn" id="refresh-data">
+                        <i class="fas fa-sync-alt"></i>
+                        Atualizar Dados
+                    </button>
+                </div>
+
+                <div class="asteroids-grid" id="asteroids-grid">
+                    <!-- Asteroids will be loaded here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Mitigation Section -->
+        <section id="mitigation" class="section">
+            <div class="container">
+                <h2>Estratégias de Mitigação</h2>
+                
+                <div class="mitigation-grid">
+                    <div class="strategy-card">
+                        <div class="strategy-icon">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <h3>Impacto Cinético</h3>
+                        <p>Usar uma nave espacial para alterar a trajetória do asteroide através de impacto direto.</p>
+                        <div class="strategy-stats">
+                            <span class="stat">Eficácia: Alta</span>
+                            <span class="stat">Tempo: 5-10 anos</span>
+                            <span class="stat">Custo: Médio</span>
+                        </div>
+                    </div>
+
+                    <div class="strategy-card">
+                        <div class="strategy-icon">
+                            <i class="fas fa-sun"></i>
+                        </div>
+                        <h3>Trator Gravitacional</h3>
+                        <p>Posicionar uma nave próxima ao asteroide para alterar gradualmente sua órbita.</p>
+                        <div class="strategy-stats">
+                            <span class="stat">Eficácia: Média</span>
+                            <span class="stat">Tempo: 10-20 anos</span>
+                            <span class="stat">Custo: Alto</span>
+                        </div>
+                    </div>
+
+                    <div class="strategy-card">
+                        <div class="strategy-icon">
+                            <i class="fas fa-atom"></i>
+                        </div>
+                        <h3>Explosão Nuclear</h3>
+                        <p>Usar dispositivos nucleares para fragmentar ou desviar o asteroide.</p>
+                        <div class="strategy-stats">
+                            <span class="stat">Eficácia: Muito Alta</span>
+                            <span class="stat">Tempo: 1-5 anos</span>
+                            <span class="stat">Custo: Muito Alto</span>
+                        </div>
+                    </div>
+
+                    <div class="strategy-card">
+                        <div class="strategy-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h3>Preparação Civil</h3>
+                        <p>Evacuação de populações e preparação para mitigar os efeitos do impacto.</p>
+                        <div class="strategy-stats">
+                            <span class="stat">Eficácia: Baixa</span>
+                            <span class="stat">Tempo: Meses</span>
+                            <span class="stat">Custo: Baixo</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-section">
+                    <h3>Linha do Tempo de Resposta</h3>
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h4>Detecção (T-20 anos)</h4>
+                                <p>Descoberta e confirmação da trajetória de colisão</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h4>Planejamento (T-15 anos)</h4>
+                                <p>Desenvolvimento de missão de deflexão</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h4>Lançamento (T-10 anos)</h4>
+                                <p>Envio da missão de deflexão</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h4>Intervenção (T-5 anos)</h4>
+                                <p>Execução da estratégia de deflexão</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h4>Verificação (T-1 ano)</h4>
+                                <p>Confirmação do sucesso da missão</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 Simulador de Impacto de Asteroides. Dados fornecidos pela NASA e USGS.</p>
+            <p>Desenvolvido para fins educacionais e de conscientização sobre defesa planetária.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/impact-models.js"></script>
+    <script src="js/mitigation-calculator.js"></script>
+    <script src="js/simulator.js"></script>
+    <script src="js/visualizations.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
+
